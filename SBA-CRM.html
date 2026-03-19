@@ -1,0 +1,1636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SBA Lending CRM - Sean Goggins</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #f5f5f5;
+            color: #333;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 260px;
+            background: #0747a6;
+            color: white;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            box-shadow: 2px 0 5px rgba(0,0,0,0.1);
+        }
+
+        .sidebar-header {
+            margin-bottom: 30px;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+            padding-bottom: 15px;
+        }
+
+        .sidebar-title {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .sidebar-subtitle {
+            font-size: 12px;
+            opacity: 0.8;
+        }
+
+        .nav-section {
+            margin-bottom: 30px;
+            flex: 1;
+        }
+
+        .nav-label {
+            font-size: 12px;
+            text-transform: uppercase;
+            opacity: 0.6;
+            margin-bottom: 10px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .nav-item {
+            padding: 12px 15px;
+            cursor: pointer;
+            border-radius: 4px;
+            margin-bottom: 5px;
+            transition: background 0.2s;
+            font-size: 14px;
+        }
+
+        .nav-item:hover {
+            background: rgba(255,255,255,0.15);
+        }
+
+        .nav-item.active {
+            background: rgba(255,255,255,0.25);
+            font-weight: 600;
+        }
+
+        .sidebar-footer {
+            margin-top: auto;
+            border-top: 1px solid rgba(255,255,255,0.2);
+            padding-top: 15px;
+        }
+
+        .sidebar-btn {
+            background: rgba(255,255,255,0.15);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.3);
+            padding: 10px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-bottom: 8px;
+            transition: all 0.2s;
+            width: 100%;
+            text-align: left;
+        }
+
+        .sidebar-btn:hover {
+            background: rgba(255,255,255,0.25);
+        }
+
+        .sync-status {
+            font-size: 11px;
+            padding: 6px 8px;
+            border-radius: 4px;
+            margin-bottom: 8px;
+            text-align: center;
+            background: rgba(0,0,0,0.2);
+        }
+        .sync-status.synced { color: #7ee8a2; }
+        .sync-status.syncing { color: #ffd54f; }
+        .sync-status.error { color: #ff8a80; }
+        .sync-status.offline { color: #bdbdbd; }
+
+        /* Main content */
+        .main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header {
+            background: white;
+            padding: 20px;
+            border-bottom: 1px solid #e0e0e0;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .header-title {
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        /* Dashboard */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 6px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border-left: 4px solid #0747a6;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: #0747a6;
+        }
+
+        .stat-detail {
+            font-size: 13px;
+            color: #999;
+            margin-top: 8px;
+        }
+
+        .section {
+            background: white;
+            border-radius: 6px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Table */
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        thead {
+            background: #f9f9f9;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        th {
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #333;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        th:hover {
+            background: #f0f0f0;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        tbody tr {
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        tbody tr:hover {
+            background: #f9f9f9;
+        }
+
+        /* Badges */
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .badge-new { background: #e0e0e0; color: #333; }
+        .badge-active { background: #c8e6c9; color: #2e7d32; }
+        .badge-in-progress { background: #fff9c4; color: #f57f17; }
+        .badge-on-hold { background: #ffccbc; color: #d84315; }
+        .badge-closed-won { background: #a5d6a7; color: #1b5e20; }
+
+        .badge-high { background: #ffcdd2; color: #c62828; }
+        .badge-medium { background: #ffe0b2; color: #e65100; }
+        .badge-low { background: #bbdefb; color: #01579b; }
+
+        /* Search & Filter */
+        .search-filter {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .search-input {
+            flex: 1;
+            min-width: 200px;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+
+        .filter-select {
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 13px;
+            background: white;
+            cursor: pointer;
+        }
+
+        .btn {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: #0747a6;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #053a7f;
+        }
+
+        .btn-secondary {
+            background: #e0e0e0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #d0d0d0;
+        }
+
+        .btn-danger {
+            background: #f44336;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #d32f2f;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 6px;
+            width: 90%;
+            max-width: 800px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+
+        .modal-header {
+            padding: 20px;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #999;
+        }
+
+        .modal-body {
+            padding: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            color: #666;
+        }
+
+        .form-input,
+        .form-textarea,
+        .form-select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 13px;
+            font-family: inherit;
+        }
+
+        .form-textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .form-textarea.notes-large {
+            min-height: 200px;
+            font-size: 13px;
+            line-height: 1.6;
+            padding: 12px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid #e0e0e0;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            padding: 12px 20px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            color: #999;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .tab.active {
+            color: #0747a6;
+            border-bottom-color: #0747a6;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Activity Log */
+        .activity-item {
+            padding: 12px;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            margin-bottom: 10px;
+            background: #f9f9f9;
+        }
+
+        .activity-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .activity-type {
+            display: inline-block;
+            padding: 3px 8px;
+            background: #0747a6;
+            color: white;
+            border-radius: 3px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .activity-date {
+            font-size: 11px;
+            color: #999;
+        }
+
+        .activity-text {
+            font-size: 13px;
+            color: #333;
+        }
+
+        /* CSV Import */
+        .csv-input {
+            margin-bottom: 15px;
+        }
+
+        .csv-info {
+            padding: 15px;
+            background: #e3f2fd;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            font-size: 13px;
+            color: #1565c0;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 10px;
+            opacity: 0.3;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #ccc;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #999;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-title">SBA Lending CRM</div>
+                <div class="sidebar-subtitle">Sean Goggins</div>
+            </div>
+
+            <div class="nav-section">
+                <div class="nav-label">Navigation</div>
+                <div class="nav-item active" data-page="dashboard">Dashboard</div>
+                <div class="nav-item" data-page="contacts">Contacts</div>
+                <div class="nav-item" data-page="franchises">Franchise Targets</div>
+                <div class="nav-item" data-page="csv-import">CSV Import</div>
+            </div>
+
+            <div class="sidebar-footer">
+                <div id="sync-status" class="sync-status offline">⬤ Connecting...</div>
+                <button class="sidebar-btn" onclick="app.syncNow()">↺ Sync Now</button>
+                <button class="sidebar-btn" onclick="app.exportBackup()">Export JSON Backup</button>
+                <button class="sidebar-btn" onclick="app.resetData()">Data Reset</button>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main">
+            <div class="header">
+                <div class="header-title" id="pageTitle">Dashboard</div>
+            </div>
+
+            <div class="content" id="content">
+                <!-- Pages will be rendered here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div class="modal" id="contactModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title" id="contactModalTitle">New Contact</div>
+                <button class="modal-close" onclick="app.closeModal('contactModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="tabs">
+                    <button class="tab active" onclick="app.switchTab('contactDetails')">Details</button>
+                    <button class="tab" onclick="app.switchTab('contactActivity')">Activity</button>
+                </div>
+
+                <div id="contactDetails" class="tab-content active">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">First Name</label>
+                            <input type="text" class="form-input" id="contactFirstName">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Last Name</label>
+                            <input type="text" class="form-input" id="contactLastName">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Company</label>
+                        <input type="text" class="form-input" id="contactCompany">
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Category</label>
+                            <select class="form-select" id="contactCategory">
+                                <option value="">Select...</option>
+                                <option value="Broker">Broker</option>
+                                <option value="Customer">Customer</option>
+                                <option value="Closed">Closed</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Status</label>
+                            <select class="form-select" id="contactStatus">
+                                <option value="">Select...</option>
+                                <option value="New">New</option>
+                                <option value="Active">Active</option>
+                                <option value="In Progress">In Progress</option>
+                                <option value="On Hold">On Hold</option>
+                                <option value="Closed Won">Closed Won</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Priority</label>
+                            <select class="form-select" id="contactPriority">
+                                <option value="">Select...</option>
+                                <option value="High">High</option>
+                                <option value="Medium">Medium</option>
+                                <option value="Low">Low</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Phone</label>
+                            <input type="text" class="form-input" id="contactPhone">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Email</label>
+                            <input type="email" class="form-input" id="contactEmail">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Email 2</label>
+                            <input type="email" class="form-input" id="contactEmail2">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Notes (calls, updates, questions, etc.)</label>
+                        <textarea class="form-textarea notes-large" id="contactNotes" placeholder="Log your calls, updates, questions, deal notes..."></textarea>
+                    </div>
+
+                    <div style="display: flex; gap: 10px; margin-top: 20px;">
+                        <button class="btn btn-primary" onclick="app.saveContact()">Save Contact</button>
+                        <button class="btn btn-secondary" onclick="app.closeModal('contactModal')">Cancel</button>
+                        <button class="btn btn-danger" id="deleteContactBtn" style="display: none;" onclick="app.deleteContact()">Delete</button>
+                    </div>
+                </div>
+
+                <div id="contactActivity" class="tab-content">
+                    <div class="form-group">
+                        <label class="form-label">Activity Type</label>
+                        <select class="form-select" id="activityType">
+                            <option value="Call">Call</option>
+                            <option value="Email">Email</option>
+                            <option value="Meeting">Meeting</option>
+                            <option value="Note">Note</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-textarea notes-large" id="activityDescription" placeholder="What happened on this call/meeting/email..."></textarea>
+                    </div>
+
+                    <button class="btn btn-primary" onclick="app.addActivity()">Add Activity Entry</button>
+
+                    <div id="activityList" style="margin-top: 20px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="franchiseModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title" id="franchiseModalTitle">New Franchise</div>
+                <button class="modal-close" onclick="app.closeModal('franchiseModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="tabs">
+                    <button class="tab active" onclick="app.switchFranchiseTab('franchiseDetails')">Details</button>
+                    <button class="tab" onclick="app.switchFranchiseTab('franchiseContacts')">Contacts</button>
+                    <button class="tab" onclick="app.switchFranchiseTab('franchiseActivity')">Activity</button>
+                </div>
+
+                <div id="franchiseDetails" class="tab-content active">
+                    <div class="form-group">
+                        <label class="form-label">Brand Name</label>
+                        <input type="text" class="form-input" id="franchiseBrand">
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Industry</label>
+                            <input type="text" class="form-input" id="franchiseIndustry">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Startup Cost</label>
+                            <input type="text" class="form-input" id="franchiseStartupCost">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Unit Count</label>
+                            <input type="text" class="form-input" id="franchiseUnitCount">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Royalty %</label>
+                            <input type="text" class="form-input" id="franchiseRoyalty">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">FDD Notes</label>
+                        <textarea class="form-textarea notes-large" id="franchiseFddNotes" placeholder="FDD analysis, unit economics, key findings..."></textarea>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">ITL Potential</label>
+                            <select class="form-select" id="franchiseItlPotential">
+                                <option value="">Select...</option>
+                                <option value="Low">Low</option>
+                                <option value="Moderate">Moderate</option>
+                                <option value="High">High</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Website</label>
+                            <input type="url" class="form-input" id="franchiseWebsite">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Status</label>
+                            <select class="form-select" id="franchiseStatus">
+                                <option value="">Select...</option>
+                                <option value="To Target">To Target</option>
+                                <option value="Existing Contact">Existing Contact</option>
+                                <option value="Recommended">Recommended</option>
+                                <option value="Recommended - ITL">Recommended - ITL</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Priority</label>
+                            <select class="form-select" id="franchisePriority">
+                                <option value="">Select...</option>
+                                <option value="High">High</option>
+                                <option value="Medium">Medium</option>
+                                <option value="Low">Low</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Notes</label>
+                        <textarea class="form-textarea notes-large" id="franchiseNotes" placeholder="Notes, strategy, next steps..."></textarea>
+                    </div>
+
+                    <div style="display: flex; gap: 10px; margin-top: 20px;">
+                        <button class="btn btn-primary" onclick="app.saveFranchise()">Save Franchise</button>
+                        <button class="btn btn-secondary" onclick="app.closeModal('franchiseModal')">Cancel</button>
+                        <button class="btn btn-danger" id="deleteFranchiseBtn" style="display: none;" onclick="app.deleteFranchise()">Delete</button>
+                    </div>
+                </div>
+
+                <div id="franchiseContacts" class="tab-content">
+                    <div style="margin-bottom: 20px;">
+                        <div class="form-group">
+                            <label class="form-label">Contact Name</label>
+                            <input type="text" class="form-input" id="contactName">
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Title</label>
+                                <input type="text" class="form-input" id="contactTitle">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Email</label>
+                                <input type="email" class="form-input" id="contactEmail">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Phone</label>
+                                <input type="text" class="form-input" id="contactPhone">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Notes</label>
+                                <input type="text" class="form-input" id="contactNotes">
+                            </div>
+                        </div>
+                        <button class="btn btn-primary" onclick="app.addFranchiseContact()">Add Contact</button>
+                    </div>
+                    <div id="franchiseContactsList"></div>
+                </div>
+
+                <div id="franchiseActivity" class="tab-content">
+                    <div class="form-group">
+                        <label class="form-label">Activity Type</label>
+                        <select class="form-select" id="franchiseActivityType">
+                            <option value="Call">Call</option>
+                            <option value="Email">Email</option>
+                            <option value="Meeting">Meeting</option>
+                            <option value="Note">Note</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-textarea notes-large" id="franchiseActivityDescription" placeholder="What happened on this call/meeting/email..."></textarea>
+                    </div>
+
+                    <button class="btn btn-primary" onclick="app.addFranchiseActivity()">Add Activity Entry</button>
+
+                    <div id="franchiseActivityList" style="margin-top: 20px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Firebase Realtime Database REST endpoint
+        const FIREBASE_URL = 'https://sba-crm-dc587-default-rtdb.firebaseio.com/crm.json';
+
+        // Seed data
+        const SEED_CONTACTS = [{"id": "c_0aa3dff8", "firstName": "Abdel", "lastName": "Cantal", "company": "Regalis Capital", "category": "Broker", "subCategory": "National", "status": "On Hold", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "", "email": "abdelpeck.cantal@regaliscapital.com", "email2": "closing@regaliscapital.com", "notes": "looked at one deal for carlos alvarez", "activityLog": []}, {"id": "c_b31ced44", "firstName": "James", "lastName": "Stephan", "company": "jsusolutions", "category": "Broker", "subCategory": "National", "status": "On Hold", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "no phone", "email": "james@jsusolutions.com", "email2": "cs@casiancapital.com", "notes": "met on searchfunder | Check deal boards", "activityLog": []}, {"id": "c_d1694e88", "firstName": "Brad", "lastName": "Wallace", "company": "Calder Capital", "category": "Broker", "subCategory": "National", "status": "On Hold", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "214-202-4855", "email": "bwallace@caldergr.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_ef7f314d", "firstName": "Jeff", "lastName": "Greenspan", "company": "", "category": "Broker", "subCategory": "National", "status": "On Hold", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "", "email": "jeff.greenspan@financialmodelingservice.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_bc460a34", "firstName": "Sawyer", "lastName": "Lubke", "company": "FedEx", "category": "Broker", "subCategory": "National", "status": "On Hold", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "", "email": "sawyer@deliveryconsultinginc.com", "email2": "", "notes": "f", "activityLog": []}, {"id": "c_55e3b40f", "firstName": "Michael", "lastName": "Lubke", "company": "FedEx", "category": "Broker", "subCategory": "National", "status": "On Hold", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "", "email": "mike@deliveryconsultinginc.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_c4a36704", "firstName": "Adam", "lastName": "Markley", "company": "", "category": "Broker", "subCategory": "National", "status": "On Hold", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "", "email": "amarkley@proxcapitalgroup.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_4906cd8f", "firstName": "Bobby", "lastName": "Jackson", "company": "Rejigg", "category": "Broker", "subCategory": "National", "status": "On Hold", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "", "email": "bobby@rejigg.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_962ecdec", "firstName": "Brad", "lastName": "Hettich", "company": "", "category": "Broker", "subCategory": "National", "status": "On Hold", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "", "email": "Brad@commerciallendingx.com", "email2": "wendy@commerciallendingx.com", "notes": "", "activityLog": []}, {"id": "c_f1af80b4", "firstName": "Branden", "lastName": "Worback", "company": "Best Life Brands", "category": "Broker", "subCategory": "National", "status": "On Hold", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "248-858-2526", "email": "bworback@bestlifebrands.com", "email2": "", "notes": "does franchise and resales located in mI", "activityLog": []}, {"id": "c_3e62fafb", "firstName": "Brian", "lastName": "Buell", "company": "Transworld", "category": "Broker", "subCategory": "National", "status": "On Hold", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "719-377-3749", "email": "bbuell@tworld.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_5194c7ac", "firstName": "Drew", "lastName": "Eckman", "company": "SMBoot camp", "category": "Broker", "subCategory": "National", "status": "On Hold", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "502-797-2985", "email": "drew@smbootcamp.co", "email2": "", "notes": "in FL tho", "activityLog": []}, {"id": "c_2f417335", "firstName": "Ethan", "lastName": "Alexander", "company": "Quietlight", "category": "Broker", "subCategory": "National", "status": "On Hold", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "", "email": "ethan@quietlight.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_78057978", "firstName": "Matthias", "lastName": "Smith", "company": "", "category": "Broker", "subCategory": "National", "status": "On Hold", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "", "email": "matthias@pioneercap.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_962926d1", "firstName": "Rachel", "lastName": "Endresen", "company": "VisoCap", "category": "Broker", "subCategory": "National", "status": "On Hold", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "", "email": "rachel@visocap.net", "email2": "", "notes": "", "activityLog": []}, {"id": "c_83d9fc77", "firstName": "Will", "lastName": "Stranch", "company": "Charlotte Market Makers LLC", "category": "Broker", "subCategory": "National", "status": "On Hold", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "", "email": "info@cltmkt.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_a8d65df6", "firstName": "Frankie", "lastName": "Cruz", "company": "", "category": "Broker", "subCategory": "National", "status": "On Hold", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "", "email": "fdcruz@gmx.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_a145983b", "firstName": "Brad", "lastName": "Ellison", "company": "", "category": "Broker", "subCategory": "", "status": "On Hold", "priority": "", "lastContacted": "", "nextAction": "", "phone": "", "email": "brad@anchorfundingllc.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_c305dbcf", "firstName": "Randy", "lastName": "Spradlin", "company": "franchise start ups", "category": "Broker", "subCategory": "National", "status": "On Hold", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "", "email": "rspradlin@loanbud.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_f655352b", "firstName": "Bob", "lastName": "Wright", "company": "have number", "category": "Broker", "subCategory": "National", "status": "On Hold", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "", "email": "bwright601@theupsstore.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_a9ca16a7", "firstName": "Mike", "lastName": "McNeil", "company": "have number", "category": "Broker", "subCategory": "National", "status": "On Hold", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "", "email": "mmcneil@theupsstore.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_4cd67845", "firstName": "Brian", "lastName": "Cross", "company": "have phone", "category": "Broker", "subCategory": "Local", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "", "email": "bcross@sbadenver.com", "email2": "", "notes": "working with on deal with Thomas", "activityLog": []}, {"id": "c_c958d26b", "firstName": "Jeff", "lastName": "Emison", "company": "Tracer Franchising", "category": "Broker", "subCategory": "Local", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "720-709-2364", "email": "josh@tracerfranchising.com", "email2": "", "notes": "SF - in CO", "activityLog": []}, {"id": "c_c69b054f", "firstName": "Don", "lastName": "Taylor", "company": "Foresight Business Brokers", "category": "Broker", "subCategory": "Local", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "", "email": "dt@foresightbusinessbrokers.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_90f3919d", "firstName": "Leo", "lastName": "Bortolotto", "company": "vrmilehigh", "category": "Broker", "subCategory": "Local", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "", "email": "leo@vrmilehigh.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_67e7c2f0", "firstName": "Luke", "lastName": "Billiot", "company": "", "category": "Broker", "subCategory": "Local", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "", "email": "lbilliot@frontrangebusiness.com", "email2": "", "notes": "TAKE HIM TO LUNCH", "activityLog": []}, {"id": "c_e35def03", "firstName": "Brian", "lastName": "Cross", "company": "", "category": "Broker", "subCategory": "Local", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "720-261-1501", "email": "bcross@sbadenver.com", "email2": "bmueller@sbadenver.com", "notes": "", "activityLog": []}, {"id": "c_51839bda", "firstName": "Kevin", "lastName": "Gibbons", "company": "Front Range Business Advisors", "category": "Broker", "subCategory": "Local", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "", "email": "kgibbons@frontrangebusiness.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_8b241e59", "firstName": "Sebastian", "lastName": "Gast", "company": "touchstone biz", "category": "Broker", "subCategory": "Local", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "", "email": "sebastian@touchstonebiz.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_c9e2bdf1", "firstName": "Thom", "lastName": "Beckett", "company": "Front Range Business Advisors", "category": "Broker", "subCategory": "Local", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "", "email": "mtnghost04@yahoo.com", "email2": "", "notes": "see if theres any deals before contacting", "activityLog": []}, {"id": "c_801eb6c8", "firstName": "Trevor", "lastName": "Crow", "company": "", "category": "Broker", "subCategory": "Local", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "720-205-3299", "email": "trevor@doidacrow.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_be8c29e7", "firstName": "Tyler", "lastName": "Hardy", "company": "Active Wrap", "category": "Closed", "subCategory": "National", "status": "Closed Won", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "", "email": "tyhardy09@gmail.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_fe5bd0d8", "firstName": "Forrest", "lastName": "Hull", "company": "Stanton Optical", "category": "Closed", "subCategory": "National", "status": "Closed Won", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "", "email": "forrest@silvasllc.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_0ebeb860", "firstName": "Jarom", "lastName": "Wren", "company": "", "category": "Closed", "subCategory": "National", "status": "Closed Won", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "", "email": "Jarom@haggin.net", "email2": "", "notes": "", "activityLog": []}, {"id": "c_6d5d5113", "firstName": "David", "lastName": "Freeman", "company": "", "category": "Closed", "subCategory": "National", "status": "Closed Won", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "", "email": "DFreedman@redboxplus.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_79627d5f", "firstName": "Dharmesh", "lastName": "Amin", "company": "", "category": "Closed", "subCategory": "National", "status": "Closed Won", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "", "email": "dharmeshamin@gmail.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_c85d8058", "firstName": "Justin", "lastName": "Francies", "company": "", "category": "Closed", "subCategory": "National", "status": "Closed Won", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "", "email": "justinfrancies95@gmail.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_8f6dab89", "firstName": "Ignacio", "lastName": "Garat", "company": "", "category": "Closed", "subCategory": "National", "status": "Closed Won", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "", "email": "ignacio@andino.company", "email2": "", "notes": "", "activityLog": []}, {"id": "c_c2474c48", "firstName": "Tyler", "lastName": "Olsen", "company": "FedEx", "category": "Closed", "subCategory": "National", "status": "Closed Won", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "", "email": "tjolsen220@gmail.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_acb3e7c9", "firstName": "Josh", "lastName": "Rutan", "company": "", "category": "Closed", "subCategory": "National", "status": "Closed Won", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "", "email": "jrutan00@gmail.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_539c39bc", "firstName": "Mustafa", "lastName": "Soydan", "company": "", "category": "Closed", "subCategory": "National", "status": "Closed Won", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "", "email": "soydanmustafa@gmail.com", "email2": "imranbaysal@gmail.com", "notes": "", "activityLog": []}, {"id": "c_4df02341", "firstName": "Nicholas", "lastName": "Jimenez", "company": "", "category": "Customer", "subCategory": "National", "status": "On Hold", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "718-354-5766", "email": "nick.jimenez@wildyr.com", "email2": "", "notes": "waiting on 2025 returns", "activityLog": []}, {"id": "c_05cdb646", "firstName": "Abe", "lastName": "Nunez", "company": "", "category": "Customer", "subCategory": "National", "status": "On Hold", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "", "email": "anunez@airwayssystems.com", "email2": "", "notes": "on hold pending", "activityLog": []}, {"id": "c_679af626", "firstName": "Joseph", "lastName": "Hoyt", "company": "friend of jarom", "category": "Customer", "subCategory": "National", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "480-459-0360 AZ #", "email": "sjhoyt1@gmail.com", "email2": "", "notes": "actively searching", "activityLog": []}, {"id": "c_959c75c5", "firstName": "Erik", "lastName": "May", "company": "", "category": "Customer", "subCategory": "National", "status": "On Hold", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "", "email": "emay@waldenbackyards.com", "email2": "", "notes": "searcher looked at a deal for idk", "activityLog": []}, {"id": "c_77b40feb", "firstName": "Jack", "lastName": "Kelly", "company": "", "category": "Customer", "subCategory": "National", "status": "On Hold", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "417-353-8433", "email": "jack@mitaventuresco.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_0ea3ec6c", "firstName": "Adam", "lastName": "Avitabile", "company": "", "category": "Customer", "subCategory": "National", "status": "On Hold", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "", "email": "adam@avitaholdings.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_d6f70fa6", "firstName": "Ashish", "lastName": "Agrawal", "company": "", "category": "Customer", "subCategory": "National", "status": "On Hold", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "", "email": "ashish.k1.agrawal@gmail.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_0b19fd49", "firstName": "Adam", "lastName": "Chappelle", "company": "", "category": "Customer", "subCategory": "National", "status": "On Hold", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "", "email": "adam.chappelle13@gmail.com", "email2": "", "notes": "looked at a deal as of december 2025", "activityLog": []}, {"id": "c_55ba47a4", "firstName": "Akshay", "lastName": "Patel", "company": "", "category": "Customer", "subCategory": "National", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "", "email": "akshay@blueoakholdings.com", "email2": "", "notes": "unc duke partners, sent pre qual", "activityLog": []}, {"id": "c_44c9dac3", "firstName": "Andrew", "lastName": "Ponton", "company": "", "category": "Customer", "subCategory": "National", "status": "On Hold", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "", "email": "andrew@21ventures.io", "email2": "", "notes": "looked at a deal as of 9/2025", "activityLog": []}, {"id": "c_caed653f", "firstName": "Bradley", "lastName": "Penn", "company": "", "category": "Customer", "subCategory": "National", "status": "On Hold", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "", "email": "bradley@pennholdingco.com", "email2": "", "notes": "met on SF, looked at a deal as of 9/2025", "activityLog": []}, {"id": "c_33cbbd15", "firstName": "Chris", "lastName": "Barnard", "company": "", "category": "Customer", "subCategory": "National", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "", "email": "chris@dlp31.com", "email2": "", "notes": "transportation guy in CT, sent prequal", "activityLog": []}, {"id": "c_04c847c6", "firstName": "Chris", "lastName": "Donnellon", "company": "469.534.9491", "category": "Customer", "subCategory": "National", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "", "email": "chris.donnellon@gmail.com", "email2": "", "notes": "rich e-commerce guy", "activityLog": []}, {"id": "c_0b56d8b7", "firstName": "Jordon", "lastName": "Richard", "company": "", "category": "Customer", "subCategory": "National", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "", "email": "jordon@1231capital.com", "email2": "", "notes": "rich e-commerce guy", "activityLog": []}, {"id": "c_b731efc3", "firstName": "Dylan", "lastName": "Stenzinger", "company": "815.853.0330", "category": "Customer", "subCategory": "National", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "", "email": "DStenzinger@aavero.com", "email2": "", "notes": "looking for prequal in 1/26 in Miami", "activityLog": []}, {"id": "c_a0992c3d", "firstName": "Eshaan", "lastName": "Arora", "company": "", "category": "Customer", "subCategory": "National", "status": "On Hold", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "", "email": "eshaan@bloomtwopartners.com", "email2": "", "notes": "husband and wife team in Austin", "activityLog": []}, {"id": "c_fc43d5ff", "firstName": "Harjeet", "lastName": "Johal", "company": "", "category": "Customer", "subCategory": "National", "status": "On Hold", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "", "email": "harjeet_johal@yahoo.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_b9d27f19", "firstName": "Jon", "lastName": "Tock", "company": "", "category": "Customer", "subCategory": "National", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "", "email": "jonathan@singlewave.tech", "email2": "ben@singlewave.tech", "notes": "rich guy I think PE, IB background", "activityLog": []}, {"id": "c_e6898462", "firstName": "Michael", "lastName": "Trapani", "company": "", "category": "Customer", "subCategory": "National", "status": "On Hold", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "", "email": "mtrapani@athensinvestments.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_575ce032", "firstName": "Mihaela", "lastName": "Yankova", "company": "", "category": "Customer", "subCategory": "National", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "", "email": "my@brezcap.com", "email2": "", "notes": "rich eastern european lady", "activityLog": []}, {"id": "c_bf27b60c", "firstName": "Nick", "lastName": "Chambers", "company": "574-485-8108", "category": "Customer", "subCategory": "National", "status": "On Hold", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "", "email": "nickc@rugoseholdings.com", "email2": "", "notes": "connected 9/25, operator and smar", "activityLog": []}, {"id": "c_ead7d420", "firstName": "Sherry", "lastName": "Li", "company": "", "category": "Customer", "subCategory": "National", "status": "On Hold", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "", "email": "sherry@focalpointglobal.co", "email2": "", "notes": "", "activityLog": []}, {"id": "c_2a6e0342", "firstName": "Snah", "lastName": "Desai", "company": "", "category": "Customer", "subCategory": "National", "status": "On Hold", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "", "email": "snah@navapartners.co", "email2": "", "notes": "", "activityLog": []}, {"id": "c_d0d97a60", "firstName": "Stanley", "lastName": "Stillwell", "company": "", "category": "Customer", "subCategory": "National", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "", "email": "stanley@portageep.com", "email2": "", "notes": "was a NY guy looking at pizza places", "activityLog": []}, {"id": "c_d9d2ba39", "firstName": "Tetiana", "lastName": "Petruk", "company": "617-909-9635", "category": "Customer", "subCategory": "National", "status": "On Hold", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "", "email": "teti@greencapital.fund", "email2": "", "notes": "", "activityLog": []}, {"id": "c_e6e095a3", "firstName": "Justin", "lastName": "Wolbrink", "company": "(217) 257-8073", "category": "Customer", "subCategory": "National", "status": "On Hold", "priority": "Medium", "lastContacted": "", "nextAction": "", "phone": "", "email": "justin@jbsquincy.com", "email2": "", "notes": "jbs quincy, was uploading docs for a buyout of subs business", "activityLog": []}, {"id": "c_e0085513", "firstName": "Chris", "lastName": "McCameron", "company": "(864) 444-5635", "category": "Customer", "subCategory": "National", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "", "email": "mccameronchris@gmail.com", "email2": "", "notes": "looking at dumpster rolloff business in SC", "activityLog": []}, {"id": "c_2f69896a", "firstName": "Patrick", "lastName": "Muir", "company": "in phone", "category": "Customer", "subCategory": "National", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "", "email": "", "email2": "", "notes": "E COMMERCE that does a ton of business", "activityLog": []}, {"id": "c_1843cecc", "firstName": "Christopher", "lastName": "Dawson", "company": "", "category": "Broker", "subCategory": "Local", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "619-548-1579 in SD, CA", "email": "chrisdawson@potentialelectrical.com", "email2": "cory.cunningham@optimaoffice.com", "notes": "sent term sheet", "activityLog": []}, {"id": "c_2f1fc8c8", "firstName": "Jack", "lastName": "Kelly", "company": "", "category": "Broker", "subCategory": "Local", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "", "email": "jack@mitaventuresco.com", "email2": "", "notes": "working on a 3mm home remodel deal", "activityLog": []}, {"id": "c_b0ae3447", "firstName": "Shea", "lastName": "Beckmann", "company": "in phone", "category": "Broker", "subCategory": "Local", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "", "email": "sheabeckmann@comcast.net", "email2": "", "notes": "working small deal with", "activityLog": []}, {"id": "c_b025bfae", "firstName": "Thomas", "lastName": "Ambrose", "company": "", "category": "Broker", "subCategory": "Local", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "", "email": "tambrose@pssg.co", "email2": "", "notes": "in approval", "activityLog": []}, {"id": "c_73f4d681", "firstName": "Brandon", "lastName": "Evans", "company": "", "category": "Broker", "subCategory": "Local", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "", "email": "brandonrevans01@gmail.com", "email2": "", "notes": "not sure", "activityLog": []}, {"id": "c_62693fc8", "firstName": "Alex", "lastName": "Bolton", "company": "local to CO, looking in CO and FL", "category": "Broker", "subCategory": "Local", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "", "email": "walexbolton@gmail.com", "email2": "", "notes": "sent pre-qual", "activityLog": []}, {"id": "c_51a4b0ff", "firstName": "Adrian", "lastName": "Franzone", "company": "space guy from CO, smart, sent pre qual", "category": "Broker", "subCategory": "Local", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "", "email": "adrian@franzoneholdingsllc.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_c7a2b7d9", "firstName": "Alex", "lastName": "McRitchie", "company": "met at coffee shop sloans lake, good looking dude long hair", "category": "Broker", "subCategory": "Local", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "", "email": "amcritchie@gmail.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_5bf8b262", "firstName": "Jordan", "lastName": "Schupbach", "company": "met thru don taylor", "category": "Broker", "subCategory": "Local", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "", "email": "jdschup@gmail.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_74047059", "firstName": "Joe", "lastName": "Wisniewski", "company": "La based", "category": "Broker", "subCategory": "Local", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "(774) 571-3690", "email": "josephwisniewski.php@gmail.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_2652130a", "firstName": "Josh", "lastName": "Rutan", "company": "local ski shop guy closed loan on", "category": "Broker", "subCategory": "Local", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "", "email": "jrutan00@gmail.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_e61769bf", "firstName": "Kamran", "lastName": "Coulter", "company": "based in OK, looking in CO, electrical engineer", "category": "Broker", "subCategory": "Local", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "", "email": "kamran@bodarkgroup.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_f77f5e1b", "firstName": "Louis", "lastName": "Lestorti", "company": "was looking at SW waterjet", "category": "Broker", "subCategory": "Local", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "(203) 832-5779", "email": "louislestorti@gmail.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_d12288f7", "firstName": "Emeka", "lastName": "Okafor", "company": "in CA, good amt of money", "category": "Broker", "subCategory": "Local", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "(408) 549-4298", "email": "okaforej@hotmail.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_e5458cc5", "firstName": "Mark", "lastName": "Spurgeon", "company": "guys in CO searching", "category": "Broker", "subCategory": "Local", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "", "email": "mark@pheasanttailcp.com", "email2": "michael@pheasanttailcp.com", "notes": "", "activityLog": []}, {"id": "c_c75e34b2", "firstName": "Michael", "lastName": "McMahon", "company": "I think prop. Management", "category": "Broker", "subCategory": "Local", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "702-660-1556", "email": "propertiesbymcmahon@gmail.com", "email2": "", "notes": "looking in NV", "activityLog": []}, {"id": "c_219426ea", "firstName": "Santiago", "lastName": "Arteaga", "company": "local searcher conneted in 11/25", "category": "Broker", "subCategory": "Local", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "", "email": "santiago@casaventures.co", "email2": "", "notes": "", "activityLog": []}, {"id": "c_0f4d309b", "firstName": "Carl", "lastName": "Goltermann", "company": "rich guy in CA looking to buy businesses, would probably be good operator, talked recently", "category": "Broker", "subCategory": "Local", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "", "email": "c.beach115@gmail.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_2e453889", "firstName": "Jason", "lastName": "Tranel", "company": "was a web submission last talked 12/25", "category": "Broker", "subCategory": "Local", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "720-828-2508", "email": "jason@tranelventures.com", "email2": "", "notes": "", "activityLog": []}, {"id": "c_776ec2ab", "firstName": "Heather", "lastName": "Taylor", "company": "MT accountant looking to buy a biz from SBA.gov", "category": "Broker", "subCategory": "Local", "status": "On Hold", "priority": "High", "lastContacted": "", "nextAction": "", "phone": "(801) 473-4739", "email": "heather@pigeoncreekbookkeeping.com", "email2": "", "notes": "", "activityLog": []}];
+
+        const SEED_FRANCHISES = [{"id": "f_f7a4248b", "brand": "Chicken Salad Chick", "industry": "Food/QSR", "startupCost": "$500K-$800K", "unitCount": "250+", "royalty": "5%", "fddNotes": "Strong unit economics, growing brand, solid FDD", "itlPotential": "Low", "website": "chickensaladchick.com", "status": "To Target", "priority": "High", "notes": "User priority - strong growth brand", "contacts": [{"name": "Franchise Dev Team", "title": "VP Franchise Dev", "email": "julie.jarrell@chickensaladchick.com", "phone": "470-607-5550", "notes": ""}, {"name": "Julie Jarrell", "title": "", "email": "julie.jarrell@chickensaladchick.com", "phone": "470-607-5550", "notes": ""}]}, {"id": "f_7d30787e", "brand": "Batteries Plus", "industry": "Retail/Service", "startupCost": "$500K-$700K", "unitCount": "700+", "royalty": "4%", "fddNotes": "Established, recession-resistant, B2B+B2C", "itlPotential": "Low", "website": "batteriesplusbulbs.com", "status": "To Target", "priority": "High", "notes": "User priority - large system, stable", "contacts": [{"name": "Franchise Dev", "title": "Dir. Franchise Dev", "email": "vdaher@batteriesplus.com", "phone": "561-716-6162", "notes": ""}, {"name": "Victor Daher", "title": "", "email": "vdaher@batteriesplus.com", "phone": "561-716-6162", "notes": ""}]}, {"id": "f_20d0f47e", "brand": "The UPS Store", "industry": "Shipping/Service", "startupCost": "$500K-$700K", "unitCount": "5000+", "royalty": "5%", "fddNotes": "Massive system, strong brand recognition, high renewal", "itlPotential": "Moderate - some export services", "website": "theupsstore.com", "status": "Existing Contact", "priority": "High", "notes": "Already have contacts - Bob & Mike", "contacts": [{"name": "Bob Wright / Mike McNeil", "title": "Existing contacts", "email": "dhigginson@upsstore.com / jkilefner@upsstore.com", "phone": "858-455-8902 / 858-455-8864", "notes": ""}, {"name": "Don Higginson (SBA), Jarod Kilefner (franchise Financing)", "title": "", "email": "dhigginson@upsstore.com / jkilefner@upsstore.com", "phone": "858-455-8902 / 858-455-8864", "notes": ""}]}, {"id": "f_391f416a", "brand": "Massage Envy", "industry": "Wellness/Service", "startupCost": "$600K-$1.1M", "unitCount": "1100+", "royalty": "6%", "fddNotes": "Large system, recurring revenue model", "itlPotential": "Low", "website": "massageenvy.com", "status": "To Target", "priority": "High", "notes": "User priority - recurring revenue", "contacts": [{"name": "Franchise Dev Team", "title": "VP Development", "email": "krpaiva@massageenvy.com / satheaumont@massageenvy.com", "phone": "480-366-4100, 480-259-9508", "notes": ""}, {"name": "Kristin Pavia (SBA), Samantha Theaumont (franchise finance)", "title": "", "email": "krpaiva@massageenvy.com / satheaumont@massageenvy.com", "phone": "480-366-4100, 480-259-9508", "notes": ""}]}, {"id": "f_493558b2", "brand": "We Sell Restaurants", "industry": "Brokerage", "startupCost": "N/A - lending partner", "unitCount": "Multiple offices", "royalty": "", "fddNotes": "Not a franchise - restaurant brokerage, high deal flow", "itlPotential": "Low", "website": "wesellrestaurants.com", "status": "To Target", "priority": "High", "notes": "User priority - deal flow source", "contacts": [{"name": "Corporate Team", "title": "Lending Partner", "email": "", "phone": "404-800-6700", "notes": ""}]}, {"id": "f_c300307c", "brand": "Bojangles", "industry": "Food/QSR", "startupCost": "$800K-$1.2M", "unitCount": "800+", "royalty": "4.5%", "fddNotes": "Strong SE regional brand, growing nationally", "itlPotential": "Low", "website": "bojangles.com", "status": "To Target", "priority": "High", "notes": "User priority - strong regional", "contacts": [{"name": "Franchise Dev Team", "title": "VP Development", "email": "jcannon@bojangles.com", "phone": "704-527-2675", "notes": ""}, {"name": "Jim Cannon (SBA)", "title": "", "email": "jcannon@bojangles.com", "phone": "704-527-2675", "notes": ""}]}, {"id": "f_676c761d", "brand": "Andy's Frozen Custard", "industry": "Food/Dessert", "startupCost": "$700K-$1.1M", "unitCount": "100+", "royalty": "5%", "fddNotes": "Growing fast, strong unit economics", "itlPotential": "Low", "website": "eatandys.com", "status": "To Target", "priority": "High", "notes": "User priority - fast growth", "contacts": [{"name": "Franchise Dev", "title": "Dir. Franchise Sales", "email": "andy@eatandys.com", "phone": "417-881-3500", "notes": ""}, {"name": "Andy Kuntz", "title": "", "email": "andy@eatandys.com", "phone": "417-881-3500", "notes": ""}]}, {"id": "f_8b18a92b", "brand": "Toasted Yolk", "industry": "Food/Brunch", "startupCost": "$700K-$1.0M", "unitCount": "50+", "royalty": "5%", "fddNotes": "Breakfast/brunch, growing", "itlPotential": "Low", "website": "thetoastedyolk.com", "status": "To Target", "priority": "Medium", "notes": "User priority", "contacts": [{"name": "Franchise Dev", "title": "Dir. Dev", "email": "", "phone": "936-827-4692", "notes": ""}]}, {"id": "f_055fbe71", "brand": "Bahama Bucks", "industry": "Food/Dessert", "startupCost": "$500K-$800K", "unitCount": "100+", "royalty": "6%", "fddNotes": "Shaved ice/smoothie, seasonal in some markets", "itlPotential": "Low", "website": "bahamabucks.com", "status": "To Target", "priority": "Medium", "notes": "User priority", "contacts": [{"name": "Franchise Dev", "title": "Dir. Franchise Dev", "email": "eric@bahamabucks.com", "phone": "806-771-2189", "notes": ""}, {"name": "Eric Lee", "title": "", "email": "eric@bahamabucks.com", "phone": "806-771-2189", "notes": ""}]}, {"id": "f_1310e16b", "brand": "Tropical Smoothie Cafe", "industry": "Food/QSR", "startupCost": "$500K-$800K", "unitCount": "1400+", "royalty": "6%", "fddNotes": "Very strong unit economics, fast growth, low default", "itlPotential": "Low", "website": "tropicalsmoothiecafe.com", "status": "Recommended", "priority": "High", "notes": "Top performer, low default rates", "contacts": [{"name": "Franchise Dev", "title": "VP Development", "email": "franchiseadministration@tropicalsmoothie.com / Cfletcher@tropicalsmoothie.com", "phone": "770-821-1900", "notes": ""}, {"name": "Franchise Admin (SBA), Cheryl Fletcher (franchise finance)", "title": "", "email": "franchiseadministration@tropicalsmoothie.com / Cfletcher@tropicalsmoothie.com", "phone": "770-821-1900", "notes": ""}]}, {"id": "f_a05f8231", "brand": "Ace Hardware", "industry": "Retail/Hardware", "startupCost": "$600K-$1.2M", "unitCount": "5000+", "royalty": "0%", "fddNotes": "Cooperative model, no royalty, strong brand", "itlPotential": "Low", "website": "acehardware.com", "status": "Recommended", "priority": "High", "notes": "Zero royalty, community-focused", "contacts": [{"name": "Franchise Dev", "title": "Regional Dev", "email": "aking@acehardware.com", "phone": "630-472-4999", "notes": ""}, {"name": "Ann Balosky", "title": "", "email": "aking@acehardware.com", "phone": "630-472-4999", "notes": ""}]}, {"id": "f_9d824ea0", "brand": "Sport Clips", "industry": "Personal Care", "startupCost": "$500K-$700K", "unitCount": "1800+", "royalty": "6%", "fddNotes": "Recurring, simple model, low default", "itlPotential": "Low", "website": "sportclips.com", "status": "Recommended", "priority": "Medium", "notes": "Simple ops, strong brand", "contacts": [{"name": "Franchise Dev", "title": "Dir. Franchise Dev", "email": "sieglinde.irlbacher@sportsclips.com", "phone": "512-869-1201 x 1332", "notes": ""}, {"name": "Sieglinde Irlbacher (SBA)", "title": "", "email": "sieglinde.irlbacher@sportsclips.com", "phone": "512-869-1201 x 1332", "notes": ""}]}, {"id": "f_600ec0bc", "brand": "European Wax Center", "industry": "Personal Care", "startupCost": "$600K-$1.0M", "unitCount": "900+", "royalty": "6%", "fddNotes": "Recurring membership model, growing", "itlPotential": "Low", "website": "waxcenter.com", "status": "Recommended", "priority": "Medium", "notes": "Membership revenue", "contacts": [{"name": "Franchise Dev", "title": "VP Development", "email": "legal@waxcenter.com / Justine.malpica@myewc.com", "phone": "954-455-8000, 469-270-6500", "notes": ""}, {"name": "Robb Thomas , Justine Malpica", "title": "", "email": "legal@waxcenter.com / Justine.malpica@myewc.com", "phone": "954-455-8000, 469-270-6500", "notes": ""}]}, {"id": "f_96f48d2d", "brand": "Crumbl Cookies", "industry": "Food/Dessert", "startupCost": "$500K-$800K", "unitCount": "900+", "royalty": "8%", "fddNotes": "Viral brand, fast growth, high AUV", "itlPotential": "Low", "website": "crumblcookies.com", "status": "Recommended", "priority": "High", "notes": "Very strong brand awareness", "contacts": [{"name": "Franchise Dev", "title": "Dir. Dev", "email": "", "phone": "385-273-7119", "notes": ""}]}, {"id": "f_2bca9530", "brand": "Nothing Bundt Cakes", "industry": "Food/Bakery", "startupCost": "$500K-$700K", "unitCount": "600+", "royalty": "5%", "fddNotes": "Strong unit economics, simple model", "itlPotential": "Low", "website": "nothingbundtcakes.com", "status": "Recommended", "priority": "High", "notes": "Consistent performer", "contacts": [{"name": "Franchise Dev", "title": "VP Development", "email": "bill.schaffler@nothingbundtcakes.com / vance.fisher@nothingbundtcakes.com", "phone": "469-680-3768", "notes": ""}, {"name": "Bill Schaffler (SBA), Vance Fisher (finance)", "title": "", "email": "bill.schaffler@nothingbundtcakes.com / vance.fisher@nothingbundtcakes.com", "phone": "469-680-3768", "notes": ""}]}, {"id": "f_0244023c", "brand": "Goldfish Swim School", "industry": "Children/Education", "startupCost": "$800K-$1.2M", "unitCount": "150+", "royalty": "6%", "fddNotes": "Recurring membership, premium brand", "itlPotential": "Low", "website": "goldfishswimschool.com", "status": "Recommended", "priority": "Medium", "notes": "Recession-resistant", "contacts": [{"name": "Franchise Dev", "title": "Dir. Development", "email": "chris@goldfishfranchise.com / matt@goldfishfranchise.com", "phone": "248-220-5331, 800-856-5120", "notes": ""}, {"name": "Chris McCuiston (SBA), Matt Davis (finance)", "title": "", "email": "chris@goldfishfranchise.com / matt@goldfishfranchise.com", "phone": "248-220-5331, 800-856-5120", "notes": ""}]}, {"id": "f_556a61b2", "brand": "Kumon", "industry": "Education/Tutoring", "startupCost": "$500K-$700K", "unitCount": "26000+", "royalty": "Varies", "fddNotes": "Massive global brand, Japanese HQ = ITL potential", "itlPotential": "HIGH - Japan HQ", "website": "kumon.com", "status": "Recommended - ITL", "priority": "High", "notes": "Strong ITL candidate - Japanese parent", "contacts": [{"name": "Franchise Dev", "title": "Regional Dev", "email": "tkuczek@kumon.com", "phone": "201-928-0444", "notes": ""}, {"name": "Thomas Kuczek", "title": "", "email": "tkuczek@kumon.com", "phone": "201-928-0444", "notes": ""}]}, {"id": "f_074dadb7", "brand": "Scooters Coffee", "industry": "", "startupCost": "", "unitCount": "", "royalty": "", "fddNotes": "", "itlPotential": "", "website": "", "status": "", "priority": "", "notes": "", "contacts": [{"name": "Dan Brown", "title": "", "email": "daniel.brown@scooterscoffee.com", "phone": "208-201-0138", "notes": ""}]}, {"id": "f_7a3a04aa", "brand": "Zaxbys", "industry": "", "startupCost": "", "unitCount": "", "royalty": "", "fddNotes": "", "itlPotential": "", "website": "", "status": "", "priority": "", "notes": "", "contacts": [{"name": "Gina Rittenger (SBA), Robert Colvin (franchise finance)", "title": "", "email": "grittenger@zaxbys.com / rcolvin@zaxbys.com", "phone": "706-389-7164, 706-353-8107", "notes": ""}]}, {"id": "f_64ef26bd", "brand": "Scenthound", "industry": "", "startupCost": "", "unitCount": "", "royalty": "", "fddNotes": "", "itlPotential": "", "website": "", "status": "", "priority": "", "notes": "", "contacts": [{"name": "Tony Nicholson", "title": "", "email": "tony@scenthound.com", "phone": "561-288-3997", "notes": ""}]}, {"id": "f_9e62dd5e", "brand": "Slim Chickens", "industry": "", "startupCost": "", "unitCount": "", "royalty": "", "fddNotes": "", "itlPotential": "", "website": "", "status": "", "priority": "", "notes": "", "contacts": [{"name": "Sam Rothschild", "title": "", "email": "Sam@slimchickens.com", "phone": "479-935-4444", "notes": ""}]}, {"id": "f_4bdc4c1e", "brand": "McAlister's", "industry": "", "startupCost": "", "unitCount": "", "royalty": "", "fddNotes": "", "itlPotential": "", "website": "", "status": "", "priority": "", "notes": "", "contacts": [{"name": "Tim Goodman (SBA), Lucas Bravo (Franchise finance)", "title": "", "email": "tgoodman@gotofoods.com / lbravo@gotofoods.com", "phone": "404-257-7047, 404-978-4755", "notes": ""}]}, {"id": "f_23b47adf", "brand": "hotworx", "industry": "", "startupCost": "", "unitCount": "", "royalty": "", "fddNotes": "", "itlPotential": "", "website": "", "status": "", "priority": "", "notes": "", "contacts": [{"name": "Stephen Smith (SBA), Kevin Gremillion (FF)", "title": "", "email": "stephen.smith@planetbeach.com / kevin.gremillion@hotworx.net", "phone": "504-297-1485, 504-297-1468", "notes": ""}]}, {"id": "f_a1e26319", "brand": "Alloy personal training", "industry": "", "startupCost": "", "unitCount": "", "royalty": "", "fddNotes": "", "itlPotential": "", "website": "", "status": "", "priority": "", "notes": "", "contacts": [{"name": "", "title": "", "email": "", "phone": "678-430-8610", "notes": ""}]}, {"id": "f_0969509d", "brand": "Club Pilates", "industry": "", "startupCost": "", "unitCount": "", "royalty": "", "fddNotes": "", "itlPotential": "", "website": "", "status": "", "priority": "", "notes": "", "contacts": [{"name": "Eric Simon", "title": "", "email": "eric.simon@xponential.com", "phone": "949-346-3000", "notes": ""}]}, {"id": "f_885e9489", "brand": "The learning experience", "industry": "", "startupCost": "", "unitCount": "", "royalty": "", "fddNotes": "", "itlPotential": "", "website": "", "status": "", "priority": "", "notes": "", "contacts": [{"name": "Michael Shafir (SBA), Sandy Levine (FF)", "title": "", "email": "mshafir@tlecorp.com / slevine@tlecorp.com", "phone": "561-886-6400, 561-886-6340", "notes": ""}]}, {"id": "f_55be7887", "brand": "Primrose Schools", "industry": "", "startupCost": "", "unitCount": "", "royalty": "", "fddNotes": "", "itlPotential": "", "website": "", "status": "", "priority": "", "notes": "", "contacts": [{"name": "Tye Massey", "title": "", "email": "tmassey@primroseschools.com", "phone": "678-794-1674", "notes": ""}]}, {"id": "f_84295770", "brand": "Mathnasium", "industry": "", "startupCost": "", "unitCount": "", "royalty": "", "fddNotes": "", "itlPotential": "", "website": "", "status": "", "priority": "", "notes": "", "contacts": [{"name": "Jonathan Greene (SBA), Terrence Gardiner (FF)", "title": "", "email": "jonathan.greene@mathnasium.com / terrence.gardiner@mathnasium.com", "phone": "323-421-8037, 323-421-8047", "notes": ""}]}, {"id": "f_e1d4bd52", "brand": "Microtel", "industry": "", "startupCost": "", "unitCount": "", "royalty": "", "fddNotes": "", "itlPotential": "", "website": "", "status": "", "priority": "", "notes": "", "contacts": [{"name": "Paul Ramos", "title": "", "email": "paul.ramos@wyndham.com", "phone": "973-753-7661", "notes": ""}]}, {"id": "f_86d799e6", "brand": "La Quinta", "industry": "", "startupCost": "", "unitCount": "", "royalty": "", "fddNotes": "", "itlPotential": "", "website": "", "status": "", "priority": "", "notes": "", "contacts": [{"name": "Paul Ramos", "title": "", "email": "paul.ramos@wyndham.com", "phone": "973-753-7661", "notes": ""}]}, {"id": "f_c77ab0e6", "brand": "Comfort Inn", "industry": "", "startupCost": "", "unitCount": "", "royalty": "", "fddNotes": "", "itlPotential": "", "website": "", "status": "", "priority": "", "notes": "", "contacts": [{"name": "Christopher Wallace (SBA), Vernell Burwell (FF)", "title": "", "email": "chris.wallace@choicehotels.com / vernell.burwell@choicehotels.com", "phone": "301-592-6625, 770-342-8817", "notes": ""}]}, {"id": "f_fa2ff20c", "brand": "AmericInn", "industry": "", "startupCost": "", "unitCount": "", "royalty": "", "fddNotes": "", "itlPotential": "", "website": "", "status": "", "priority": "", "notes": "", "contacts": [{"name": "Beatrice Hecksel", "title": "", "email": "bhecksel@americinn.com", "phone": "952-294-5286", "notes": ""}]}, {"id": "f_fc2d1712", "brand": "Cobblestone Hotels", "industry": "", "startupCost": "", "unitCount": "", "royalty": "", "fddNotes": "", "itlPotential": "", "website": "", "status": "", "priority": "", "notes": "", "contacts": [{"name": "Jessica Junker (SBA", "title": "", "email": "jjunker@staycobblestone.com", "phone": "920-230-2622", "notes": ""}]}];
+
+        // Application State
+        const app = {
+            currentPage: 'dashboard',
+            currentContact: null,
+            currentFranchise: null,
+            editingContactId: null,
+            editingFranchiseId: null,
+            data: {
+                contacts: [],
+                franchises: []
+            },
+
+            init() {
+                this.loadData();
+                this.bindEvents();
+                this.showPage('dashboard');
+            },
+
+            loadData() {
+                const stored = localStorage.getItem('sba_crm_v3');
+                if (stored) {
+                    this.data = JSON.parse(stored);
+                } else {
+                    this.data.contacts = SEED_CONTACTS;
+                    this.data.franchises = SEED_FRANCHISES;
+                    this.data.lastModified = Date.now();
+                    this.saveDataLocal();
+                }
+                // Pull latest from Firebase in background
+                this.syncFromFirebase();
+            },
+
+            saveDataLocal() {
+                if (!this.data.lastModified) this.data.lastModified = Date.now();
+                localStorage.setItem('sba_crm_v3', JSON.stringify(this.data));
+            },
+
+            saveData() {
+                this.data.lastModified = Date.now();
+                this.saveDataLocal();
+                // Debounce Firebase writes — wait 1.5s after last change
+                clearTimeout(this._syncTimer);
+                this._syncTimer = setTimeout(() => this.syncToFirebase(), 1500);
+            },
+
+            updateSyncUI(state, msg) {
+                const el = document.getElementById('sync-status');
+                if (!el) return;
+                el.className = 'sync-status ' + state;
+                const icons = { synced: '✓', syncing: '↺', error: '✗', offline: '⬤' };
+                el.textContent = (icons[state] || '⬤') + ' ' + msg;
+            },
+
+            async syncFromFirebase() {
+                this.updateSyncUI('syncing', 'Syncing...');
+                try {
+                    const res = await fetch(FIREBASE_URL);
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    const remote = await res.json();
+                    if (remote && remote.lastModified && remote.lastModified > (this.data.lastModified || 0)) {
+                        // Remote is newer — use it
+                        this.data = remote;
+                        this.saveDataLocal();
+                        // Re-render current page with fresh data
+                        this.showPage(this.currentPage);
+                        this.updateSyncUI('synced', 'Synced from cloud');
+                    } else if (!remote) {
+                        // Database empty — push our local data up
+                        await this.syncToFirebase();
+                    } else {
+                        this.updateSyncUI('synced', 'Up to date');
+                    }
+                } catch(e) {
+                    this.updateSyncUI('error', 'Sync failed');
+                    console.warn('Firebase sync error:', e);
+                }
+            },
+
+            async syncToFirebase() {
+                this.updateSyncUI('syncing', 'Saving...');
+                try {
+                    const res = await fetch(FIREBASE_URL, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(this.data)
+                    });
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    const ts = new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+                    this.updateSyncUI('synced', 'Saved ' + ts);
+                } catch(e) {
+                    this.updateSyncUI('error', 'Save failed');
+                    console.warn('Firebase write error:', e);
+                }
+            },
+
+            async syncNow() {
+                await this.syncFromFirebase();
+            },
+
+            bindEvents() {
+                document.querySelectorAll('.nav-item').forEach(item => {
+                    item.addEventListener('click', () => {
+                        const page = item.getAttribute('data-page');
+                        this.showPage(page);
+                    });
+                });
+            },
+
+            showPage(page) {
+                this.currentPage = page;
+                document.querySelectorAll('.nav-item').forEach(item => {
+                    item.classList.remove('active');
+                });
+                document.querySelector(`[data-page="${page}"]`).classList.add('active');
+
+                const titles = {
+                    dashboard: 'Dashboard',
+                    contacts: 'Contacts',
+                    franchises: 'Franchise Targets',
+                    'csv-import': 'CSV Import'
+                };
+
+                document.getElementById('pageTitle').textContent = titles[page];
+
+                const content = document.getElementById('content');
+                content.innerHTML = '';
+
+                switch (page) {
+                    case 'dashboard':
+                        this.renderDashboard();
+                        break;
+                    case 'contacts':
+                        this.renderContacts();
+                        break;
+                    case 'franchises':
+                        this.renderFranchises();
+                        break;
+                    case 'csv-import':
+                        this.renderCSVImport();
+                        break;
+                }
+            },
+
+            renderDashboard() {
+                const content = document.getElementById('content');
+                const brokers = this.data.contacts.filter(c => c.category === 'Broker').length;
+                const customers = this.data.contacts.filter(c => c.category === 'Customer').length;
+                const closed = this.data.contacts.filter(c => c.category === 'Closed').length;
+
+                const newCount = this.data.contacts.filter(c => c.status === 'New').length;
+                const activeCount = this.data.contacts.filter(c => c.status === 'Active').length;
+                const inProgressCount = this.data.contacts.filter(c => c.status === 'In Progress').length;
+                const onHoldCount = this.data.contacts.filter(c => c.status === 'On Hold').length;
+                const closedWonCount = this.data.contacts.filter(c => c.status === 'Closed Won').length;
+
+                content.innerHTML = `
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-label">Total Contacts</div>
+                            <div class="stat-value">${this.data.contacts.length}</div>
+                            <div class="stat-detail">
+                                <strong>Brokers:</strong> ${brokers} |
+                                <strong>Customers:</strong> ${customers} |
+                                <strong>Closed:</strong> ${closed}
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">Total Franchises</div>
+                            <div class="stat-value">${this.data.franchises.length}</div>
+                        </div>
+                    </div>
+
+                    <div class="section">
+                        <div class="section-title">Contact Status Breakdown</div>
+                        <div class="table-wrapper">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Status</th>
+                                        <th>Count</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><span class="badge badge-new">New</span></td>
+                                        <td>${newCount}</td>
+                                    </tr>
+                                    <tr>
+                                        <td><span class="badge badge-active">Active</span></td>
+                                        <td>${activeCount}</td>
+                                    </tr>
+                                    <tr>
+                                        <td><span class="badge badge-in-progress">In Progress</span></td>
+                                        <td>${inProgressCount}</td>
+                                    </tr>
+                                    <tr>
+                                        <td><span class="badge badge-on-hold">On Hold</span></td>
+                                        <td>${onHoldCount}</td>
+                                    </tr>
+                                    <tr>
+                                        <td><span class="badge badge-closed-won">Closed Won</span></td>
+                                        <td>${closedWonCount}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="section">
+                        <div class="section-title">Recent Activity</div>
+                        <div id="recentActivity"></div>
+                    </div>
+                `;
+
+                // Render recent activities
+                const recentActivityDiv = document.getElementById('recentActivity');
+                let allActivities = [];
+                this.data.contacts.forEach(contact => {
+                    contact.activityLog?.forEach(activity => {
+                        allActivities.push({ ...activity, contactName: `${contact.firstName} ${contact.lastName}` });
+                    });
+                });
+                allActivities.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+                allActivities = allActivities.slice(0, 10);
+
+                if (allActivities.length === 0) {
+                    recentActivityDiv.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📋</div>No activity yet</div>';
+                } else {
+                    recentActivityDiv.innerHTML = allActivities.map(a => `
+                        <div class="activity-item">
+                            <div class="activity-header">
+                                <span class="activity-type">${a.type}</span>
+                                <span class="activity-date">${new Date(a.timestamp).toLocaleDateString()}</span>
+                            </div>
+                            <div class="activity-text"><strong>${a.contactName}:</strong> ${a.description}</div>
+                        </div>
+                    `).join('');
+                }
+            },
+
+            renderContacts() {
+                const content = document.getElementById('content');
+                content.innerHTML = `
+                    <div class="search-filter">
+                        <input type="text" id="searchInput" class="search-input" placeholder="Search by name, company, email...">
+                        <select id="categoryFilter" class="filter-select">
+                            <option value="">All Categories</option>
+                            <option value="Broker">Broker</option>
+                            <option value="Customer">Customer</option>
+                            <option value="Closed">Closed</option>
+                        </select>
+                        <select id="statusFilter" class="filter-select">
+                            <option value="">All Status</option>
+                            <option value="New">New</option>
+                            <option value="Active">Active</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="On Hold">On Hold</option>
+                            <option value="Closed Won">Closed Won</option>
+                        </select>
+                        <select id="priorityFilter" class="filter-select">
+                            <option value="">All Priorities</option>
+                            <option value="High">High</option>
+                            <option value="Medium">Medium</option>
+                            <option value="Low">Low</option>
+                        </select>
+                        <button class="btn btn-primary" onclick="app.openNewContactModal()">+ New Contact</button>
+                    </div>
+
+                    <div class="section">
+                        <div class="table-wrapper">
+                            <table id="contactsTable">
+                                <thead>
+                                    <tr>
+                                        <th onclick="app.sortContacts('firstName')">Name</th>
+                                        <th onclick="app.sortContacts('company')">Company</th>
+                                        <th onclick="app.sortContacts('category')">Category</th>
+                                        <th onclick="app.sortContacts('status')">Status</th>
+                                        <th onclick="app.sortContacts('priority')">Priority</th>
+                                        <th>Last Contacted</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="contactsTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+
+                this.updateContactsTable();
+
+                document.getElementById('searchInput').addEventListener('input', () => this.updateContactsTable());
+                document.getElementById('categoryFilter').addEventListener('change', () => this.updateContactsTable());
+                document.getElementById('statusFilter').addEventListener('change', () => this.updateContactsTable());
+                document.getElementById('priorityFilter').addEventListener('change', () => this.updateContactsTable());
+            },
+
+            updateContactsTable() {
+                const search = document.getElementById('searchInput')?.value.toLowerCase() || '';
+                const category = document.getElementById('categoryFilter')?.value || '';
+                const status = document.getElementById('statusFilter')?.value || '';
+                const priority = document.getElementById('priorityFilter')?.value || '';
+
+                let filtered = this.data.contacts.filter(c => {
+                    const matchesSearch = search === '' ||
+                        `${c.firstName} ${c.lastName}`.toLowerCase().includes(search) ||
+                        (c.company || '').toLowerCase().includes(search) ||
+                        (c.email || '').toLowerCase().includes(search);
+                    const matchesCategory = category === '' || c.category === category;
+                    const matchesStatus = status === '' || c.status === status;
+                    const matchesPriority = priority === '' || c.priority === priority;
+                    return matchesSearch && matchesCategory && matchesStatus && matchesPriority;
+                });
+
+                const tbody = document.getElementById('contactsTableBody');
+                if (filtered.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 40px;">No contacts found</td></tr>';
+                } else {
+                    tbody.innerHTML = filtered.map(c => `
+                        <tr onclick="app.openContactModal('${c.id}')">
+                            <td>${c.firstName} ${c.lastName}</td>
+                            <td>${c.company || '-'}</td>
+                            <td><span class="badge badge-${c.category?.toLowerCase()}">${c.category || '-'}</span></td>
+                            <td><span class="badge badge-${c.status?.toLowerCase().replace(/ /g, '-')}">${c.status || '-'}</span></td>
+                            <td><span class="badge badge-${c.priority?.toLowerCase()}">${c.priority || '-'}</span></td>
+                            <td>${c.lastContacted || '-'}</td>
+                        </tr>
+                    `).join('');
+                }
+            },
+
+            renderFranchises() {
+                const content = document.getElementById('content');
+                content.innerHTML = `
+                    <div class="search-filter">
+                        <input type="text" id="franchiseSearch" class="search-input" placeholder="Search by brand, industry...">
+                        <button class="btn btn-primary" onclick="app.openNewFranchiseModal()">+ New Franchise</button>
+                    </div>
+
+                    <div class="section">
+                        <div class="table-wrapper">
+                            <table id="franchisesTable">
+                                <thead>
+                                    <tr>
+                                        <th onclick="app.sortFranchises('brand')">Brand</th>
+                                        <th onclick="app.sortFranchises('industry')">Industry</th>
+                                        <th>Startup Cost</th>
+                                        <th>Status</th>
+                                        <th>Priority</th>
+                                        <th>ITL Potential</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="franchisesTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+
+                this.updateFranchisesTable();
+
+                document.getElementById('franchiseSearch').addEventListener('input', () => this.updateFranchisesTable());
+            },
+
+            updateFranchisesTable() {
+                const search = document.getElementById('franchiseSearch')?.value.toLowerCase() || '';
+
+                let filtered = this.data.franchises.filter(f => {
+                    return search === '' ||
+                        f.brand.toLowerCase().includes(search) ||
+                        (f.industry || '').toLowerCase().includes(search);
+                });
+
+                const tbody = document.getElementById('franchisesTableBody');
+                if (filtered.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 40px;">No franchises found</td></tr>';
+                } else {
+                    tbody.innerHTML = filtered.map(f => `
+                        <tr onclick="app.openFranchiseModal('${f.id}')">
+                            <td>${f.brand}</td>
+                            <td>${f.industry || '-'}</td>
+                            <td>${f.startupCost || '-'}</td>
+                            <td>${f.status || '-'}</td>
+                            <td><span class="badge badge-${f.priority?.toLowerCase()}">${f.priority || '-'}</span></td>
+                            <td>${f.itlPotential || '-'}</td>
+                        </tr>
+                    `).join('');
+                }
+            },
+
+            renderCSVImport() {
+                const content = document.getElementById('content');
+                content.innerHTML = `
+                    <div class="section">
+                        <h3 style="margin-bottom: 15px;">Import Contacts from CSV</h3>
+                        <div class="csv-info">
+                            CSV should have columns: firstName, lastName, company, category, status, priority, phone, email, email2, notes
+                        </div>
+                        <div class="csv-input">
+                            <input type="file" id="csvFile" accept=".csv" onchange="app.handleCSVUpload(event)">
+                        </div>
+                        <button class="btn btn-primary" onclick="app.importCSV()">Import Contacts</button>
+                    </div>
+                `;
+            },
+
+            handleCSVUpload(event) {
+                const file = event.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        const csv = e.target.result;
+                        const lines = csv.trim().split('\n');
+                        const headers = lines[0].split(',').map(h => h.trim());
+
+                        const newContacts = [];
+                        for (let i = 1; i < lines.length; i++) {
+                            if (lines[i].trim() === '') continue;
+                            const values = lines[i].split(',').map(v => v.trim());
+                            const contact = {};
+                            headers.forEach((header, index) => {
+                                contact[header] = values[index] || '';
+                            });
+                            contact.id = 'c_' + Math.random().toString(16).substr(2, 8);
+                            contact.activityLog = [];
+                            newContacts.push(contact);
+                        }
+
+                        this.data.contacts.push(...newContacts);
+                        this.saveData();
+                        alert(`Imported ${newContacts.length} contacts successfully!`);
+                        this.showPage('contacts');
+                    };
+                    reader.readAsText(file);
+                }
+            },
+
+            openNewContactModal() {
+                this.editingContactId = null;
+                this.currentContact = {
+                    id: 'c_' + Math.random().toString(16).substr(2, 8),
+                    firstName: '',
+                    lastName: '',
+                    company: '',
+                    category: '',
+                    status: '',
+                    priority: '',
+                    phone: '',
+                    email: '',
+                    email2: '',
+                    notes: '',
+                    activityLog: []
+                };
+                this.populateContactForm();
+                document.getElementById('contactModalTitle').textContent = 'New Contact';
+                document.getElementById('deleteContactBtn').style.display = 'none';
+                this.openModal('contactModal');
+            },
+
+            openContactModal(id) {
+                this.editingContactId = id;
+                this.currentContact = this.data.contacts.find(c => c.id === id);
+                this.populateContactForm();
+                document.getElementById('contactModalTitle').textContent = `${this.currentContact.firstName} ${this.currentContact.lastName}`;
+                document.getElementById('deleteContactBtn').style.display = 'block';
+                this.openModal('contactModal');
+            },
+
+            populateContactForm() {
+                document.getElementById('contactFirstName').value = this.currentContact.firstName || '';
+                document.getElementById('contactLastName').value = this.currentContact.lastName || '';
+                document.getElementById('contactCompany').value = this.currentContact.company || '';
+                document.getElementById('contactCategory').value = this.currentContact.category || '';
+                document.getElementById('contactStatus').value = this.currentContact.status || '';
+                document.getElementById('contactPriority').value = this.currentContact.priority || '';
+                document.getElementById('contactPhone').value = this.currentContact.phone || '';
+                document.getElementById('contactEmail').value = this.currentContact.email || '';
+                document.getElementById('contactEmail2').value = this.currentContact.email2 || '';
+                document.getElementById('contactNotes').value = this.currentContact.notes || '';
+                this.renderActivityLog();
+            },
+
+            renderActivityLog() {
+                const log = this.currentContact.activityLog || [];
+                const html = log.map(a => `
+                    <div class="activity-item">
+                        <div class="activity-header">
+                            <span class="activity-type">${a.type}</span>
+                            <span class="activity-date">${new Date(a.timestamp).toLocaleDateString()}</span>
+                        </div>
+                        <div class="activity-text">${a.description}</div>
+                    </div>
+                `).join('');
+                document.getElementById('activityList').innerHTML = html || '<div class="empty-state">No activity yet</div>';
+            },
+
+            saveContact() {
+                this.currentContact.firstName = document.getElementById('contactFirstName').value;
+                this.currentContact.lastName = document.getElementById('contactLastName').value;
+                this.currentContact.company = document.getElementById('contactCompany').value;
+                this.currentContact.category = document.getElementById('contactCategory').value;
+                this.currentContact.status = document.getElementById('contactStatus').value;
+                this.currentContact.priority = document.getElementById('contactPriority').value;
+                this.currentContact.phone = document.getElementById('contactPhone').value;
+                this.currentContact.email = document.getElementById('contactEmail').value;
+                this.currentContact.email2 = document.getElementById('contactEmail2').value;
+                this.currentContact.notes = document.getElementById('contactNotes').value;
+
+                if (!this.editingContactId) {
+                    this.data.contacts.push(this.currentContact);
+                }
+
+                this.saveData();
+                this.closeModal('contactModal');
+                this.updateContactsTable();
+            },
+
+            deleteContact() {
+                if (confirm('Delete this contact?')) {
+                    this.data.contacts = this.data.contacts.filter(c => c.id !== this.editingContactId);
+                    this.saveData();
+                    this.closeModal('contactModal');
+                    this.updateContactsTable();
+                }
+            },
+
+            addActivity() {
+                const type = document.getElementById('activityType').value;
+                const description = document.getElementById('activityDescription').value;
+
+                if (!description) {
+                    alert('Please enter a description');
+                    return;
+                }
+
+                if (!this.currentContact.activityLog) {
+                    this.currentContact.activityLog = [];
+                }
+
+                this.currentContact.activityLog.push({
+                    type,
+                    description,
+                    timestamp: new Date().toISOString()
+                });
+
+                document.getElementById('activityDescription').value = '';
+                this.renderActivityLog();
+            },
+
+            // Franchise methods
+            openNewFranchiseModal() {
+                this.editingFranchiseId = null;
+                this.currentFranchise = {
+                    id: 'f_' + Math.random().toString(16).substr(2, 8),
+                    brand: '',
+                    industry: '',
+                    startupCost: '',
+                    unitCount: '',
+                    royalty: '',
+                    fddNotes: '',
+                    itlPotential: '',
+                    website: '',
+                    status: '',
+                    priority: '',
+                    notes: '',
+                    contacts: [],
+                    activityLog: []
+                };
+                this.populateFranchiseForm();
+                document.getElementById('franchiseModalTitle').textContent = 'New Franchise';
+                document.getElementById('deleteFranchiseBtn').style.display = 'none';
+                this.openModal('franchiseModal');
+            },
+
+            openFranchiseModal(id) {
+                this.editingFranchiseId = id;
+                this.currentFranchise = this.data.franchises.find(f => f.id === id);
+                this.populateFranchiseForm();
+                document.getElementById('franchiseModalTitle').textContent = this.currentFranchise.brand;
+                document.getElementById('deleteFranchiseBtn').style.display = 'block';
+                this.openModal('franchiseModal');
+            },
+
+            populateFranchiseForm() {
+                document.getElementById('franchiseBrand').value = this.currentFranchise.brand || '';
+                document.getElementById('franchiseIndustry').value = this.currentFranchise.industry || '';
+                document.getElementById('franchiseStartupCost').value = this.currentFranchise.startupCost || '';
+                document.getElementById('franchiseUnitCount').value = this.currentFranchise.unitCount || '';
+                document.getElementById('franchiseRoyalty').value = this.currentFranchise.royalty || '';
+                document.getElementById('franchiseFddNotes').value = this.currentFranchise.fddNotes || '';
+                document.getElementById('franchiseItlPotential').value = this.currentFranchise.itlPotential || '';
+                document.getElementById('franchiseWebsite').value = this.currentFranchise.website || '';
+                document.getElementById('franchiseStatus').value = this.currentFranchise.status || '';
+                document.getElementById('franchisePriority').value = this.currentFranchise.priority || '';
+                document.getElementById('franchiseNotes').value = this.currentFranchise.notes || '';
+                this.renderFranchiseContacts();
+                this.renderFranchiseActivityLog();
+            },
+
+            renderFranchiseContacts() {
+                const contacts = this.currentFranchise.contacts || [];
+                const html = contacts.map((c, idx) => `
+                    <div class="activity-item">
+                        <div style="display: flex; justify-content: space-between; align-items: start;">
+                            <div>
+                                <strong>${c.name}</strong> - ${c.title}<br>
+                                ${c.email ? `<small>${c.email}</small><br>` : ''}
+                                ${c.phone ? `<small>${c.phone}</small>` : ''}
+                            </div>
+                            <button class="btn btn-danger" style="padding: 5px 10px; font-size: 11px;" onclick="app.removeFranchiseContact(${idx})">Remove</button>
+                        </div>
+                    </div>
+                `).join('');
+                document.getElementById('franchiseContactsList').innerHTML = html || '<div class="empty-state"><small>No contacts yet</small></div>';
+            },
+
+            addFranchiseContact() {
+                const name = document.getElementById('contactName').value;
+                const title = document.getElementById('contactTitle').value;
+                const email = document.getElementById('contactEmail').value;
+                const phone = document.getElementById('contactPhone').value;
+                const notes = document.getElementById('contactNotes').value;
+
+                if (!name) {
+                    alert('Please enter a name');
+                    return;
+                }
+
+                if (!this.currentFranchise.contacts) {
+                    this.currentFranchise.contacts = [];
+                }
+
+                this.currentFranchise.contacts.push({ name, title, email, phone, notes });
+
+                document.getElementById('contactName').value = '';
+                document.getElementById('contactTitle').value = '';
+                document.getElementById('contactEmail').value = '';
+                document.getElementById('contactPhone').value = '';
+                document.getElementById('contactNotes').value = '';
+
+                this.renderFranchiseContacts();
+            },
+
+            removeFranchiseContact(idx) {
+                this.currentFranchise.contacts.splice(idx, 1);
+                this.renderFranchiseContacts();
+            },
+
+            renderFranchiseActivityLog() {
+                const log = this.currentFranchise.activityLog || [];
+                const html = log.map(a => `
+                    <div class="activity-item">
+                        <div class="activity-header">
+                            <span class="activity-type">${a.type}</span>
+                            <span class="activity-date">${new Date(a.timestamp).toLocaleDateString()}</span>
+                        </div>
+                        <div class="activity-text">${a.description}</div>
+                    </div>
+                `).join('');
+                document.getElementById('franchiseActivityList').innerHTML = html || '<div class="empty-state">No activity yet</div>';
+            },
+
+            saveFranchise() {
+                this.currentFranchise.brand = document.getElementById('franchiseBrand').value;
+                this.currentFranchise.industry = document.getElementById('franchiseIndustry').value;
+                this.currentFranchise.startupCost = document.getElementById('franchiseStartupCost').value;
+                this.currentFranchise.unitCount = document.getElementById('franchiseUnitCount').value;
+                this.currentFranchise.royalty = document.getElementById('franchiseRoyalty').value;
+                this.currentFranchise.fddNotes = document.getElementById('franchiseFddNotes').value;
+                this.currentFranchise.itlPotential = document.getElementById('franchiseItlPotential').value;
+                this.currentFranchise.website = document.getElementById('franchiseWebsite').value;
+                this.currentFranchise.status = document.getElementById('franchiseStatus').value;
+                this.currentFranchise.priority = document.getElementById('franchisePriority').value;
+                this.currentFranchise.notes = document.getElementById('franchiseNotes').value;
+
+                if (!this.editingFranchiseId) {
+                    this.data.franchises.push(this.currentFranchise);
+                }
+
+                this.saveData();
+                this.closeModal('franchiseModal');
+                this.updateFranchisesTable();
+            },
+
+            deleteFranchise() {
+                if (confirm('Delete this franchise?')) {
+                    this.data.franchises = this.data.franchises.filter(f => f.id !== this.editingFranchiseId);
+                    this.saveData();
+                    this.closeModal('franchiseModal');
+                    this.updateFranchisesTable();
+                }
+            },
+
+            addFranchiseActivity() {
+                const type = document.getElementById('franchiseActivityType').value;
+                const description = document.getElementById('franchiseActivityDescription').value;
+
+                if (!description) {
+                    alert('Please enter a description');
+                    return;
+                }
+
+                if (!this.currentFranchise.activityLog) {
+                    this.currentFranchise.activityLog = [];
+                }
+
+                this.currentFranchise.activityLog.push({
+                    type,
+                    description,
+                    timestamp: new Date().toISOString()
+                });
+
+                document.getElementById('franchiseActivityDescription').value = '';
+                this.renderFranchiseActivityLog();
+            },
+
+            // Modal and UI helpers
+            openModal(id) {
+                document.getElementById(id).classList.add('active');
+            },
+
+            closeModal(id) {
+                document.getElementById(id).classList.remove('active');
+            },
+
+            switchTab(tabName) {
+                document.querySelectorAll('#contactModal .tab-content').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('#contactModal .tab').forEach(t => t.classList.remove('active'));
+                document.getElementById(tabName).classList.add('active');
+                event.target.classList.add('active');
+            },
+
+            switchFranchiseTab(tabName) {
+                document.querySelectorAll('#franchiseModal .tab-content').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('#franchiseModal .tab').forEach(t => t.classList.remove('active'));
+                document.getElementById(tabName).classList.add('active');
+                event.target.classList.add('active');
+            },
+
+            sortContacts(field) {
+                // Simple sort implementation
+            },
+
+            sortFranchises(field) {
+                // Simple sort implementation
+            },
+
+            exportBackup() {
+                const json = JSON.stringify(this.data, null, 2);
+                const blob = new Blob([json], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `sba-crm-backup-${new Date().toISOString().split('T')[0]}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+            },
+
+            resetData() {
+                if (confirm('This will reset all data to the original seed data. Are you sure?')) {
+                    this.data.contacts = JSON.parse(JSON.stringify(SEED_CONTACTS));
+                    this.data.franchises = JSON.parse(JSON.stringify(SEED_FRANCHISES));
+                    this.saveData();
+                    alert('Data reset successfully!');
+                    this.showPage('dashboard');
+                }
+            }
+        };
+
+        // Initialize the app when DOM is ready
+        document.addEventListener('DOMContentLoaded', () => {
+            app.init();
+        });
+
+        // Close modals when clicking outside
+        document.querySelectorAll('.modal').forEach(modal => {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.classList.remove('active');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
